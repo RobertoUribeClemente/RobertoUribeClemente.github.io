@@ -668,8 +668,28 @@ body.sin-scroll { overflow: hidden; }
   71%, 100% { opacity: .25; }
 }
 
+.vacio-frase {
+  margin: 38px 0 0;
+  color: #d8d8d8;
+  font-family: var(--serif);
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  font-style: italic;
+  letter-spacing: .08em;
+  text-shadow: 0 0 12px rgba(255,255,255,.35);
+  animation: frase-interferencia 9s infinite;
+}
+
+/* la frase se "pierde" de vez en cuando, como una señal débil */
+@keyframes frase-interferencia {
+  0%, 84%, 100% { opacity: .85; transform: none; filter: none; }
+  85% { opacity: .2; transform: translateX(-3px); filter: blur(1px); }
+  86% { opacity: .9; transform: translateX(2px); }
+  88% { opacity: .35; filter: blur(2px); }
+  90% { opacity: .85; transform: none; filter: none; }
+}
+
 .vacio-pie {
-  margin: 30px 0 0;
+  margin: 14px 0 0;
   color: #777;
   font-size: .72rem;
   letter-spacing: .18em;
@@ -684,7 +704,7 @@ body.sin-scroll { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .vacio[open], .vacio-estrellas, .vacio-destello, .vacio-destello::before,
   .vacio-destello::after, .vacio-grano, .vacio-lineas, .vacio-contenido,
-  .vacio-opcion, .vacio-opcion::after {
+  .vacio-opcion, .vacio-opcion::after, .vacio-frase {
     animation: none !important;
   }
 }
