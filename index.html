@@ -18,14 +18,14 @@
         servirlos en una API o un contenedor.
       </p>
       <nav class="links" aria-label="Enlaces principales">
-        <!-- CV pendiente: cuando subas cv.pdf a la raíz del repo, borra esta línea de comentario y la de cierre
-        <a class="btn primary" href="cv.pdf" target="_blank" rel="noopener">CV (PDF)</a>
-        -->
-        <a class="btn primary" href="https://github.com/RobertoUribeClemente" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" href="https://github.com/RobertoUribeClemente" target="_blank" rel="noopener">GitHub</a>
         <a class="btn" href="https://www.linkedin.com/in/jos%C3%A9-roberto-uribe-clemente-305b38408" target="_blank" rel="noopener">LinkedIn</a>
+        <button class="btn primary" type="button" id="abrir-cv" aria-haspopup="dialog">CV</button>
+        <a class="btn" href="https://letterboxd.com/BobUC05/" target="_blank" rel="noopener">Letterboxd</a>
       </nav>
     </div>
   </header>
+  <div class="floor" aria-hidden="true"></div>
 
   <main class="wrap">
     <section id="sobre-mi">
@@ -127,6 +127,94 @@
     <div class="wrap">
       <p>Hecho con HTML y CSS, publicado con GitHub Pages · 2026</p>
     </div>
+    <div class="floor" aria-hidden="true"></div>
   </footer>
+
+  <!-- ======================================================
+       Menú del CV: el vacío en blanco y negro
+       Los PDF viven en la carpeta cv/. Si algún día falta uno,
+       agrega la clase "pendiente" a su enlace y aparecerá
+       como "en camino" sin romper nada.
+       ====================================================== -->
+  <dialog id="menu-cv" class="vacio" aria-labelledby="vacio-titulo">
+    <div class="vacio-estrellas" aria-hidden="true"></div>
+    <div class="vacio-destello" aria-hidden="true"></div>
+    <div class="vacio-grano" aria-hidden="true"></div>
+    <div class="vacio-lineas" aria-hidden="true"></div>
+
+    <button class="vacio-cerrar" type="button" aria-label="Cerrar">×</button>
+
+    <div class="vacio-contenido">
+      <p class="vacio-coordenadas">Expediente 01 · Señal recibida</p>
+      <h2 id="vacio-titulo">Curriculum vitae</h2>
+      <p class="vacio-instruccion">Elige el idioma de la transmisión</p>
+
+      <ul class="vacio-opciones">
+        <li>
+          <a class="vacio-opcion" href="cv/cv-es.pdf" target="_blank" rel="noopener">
+            <span class="opcion-idioma">Español</span>
+            <span class="opcion-nivel">Lengua materna</span>
+          </a>
+        </li>
+        <li>
+          <a class="vacio-opcion" href="cv/cv-en.pdf" target="_blank" rel="noopener">
+            <span class="opcion-idioma">English</span>
+            <span class="opcion-nivel">B2</span>
+          </a>
+        </li>
+        <li>
+          <a class="vacio-opcion" href="cv/cv-fr.pdf" target="_blank" rel="noopener">
+            <span class="opcion-idioma">Français</span>
+            <span class="opcion-nivel">B1</span>
+          </a>
+        </li>
+      </ul>
+
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      var menu = document.getElementById('menu-cv');
+      var abrir = document.getElementById('abrir-cv');
+      var cerrar = menu.querySelector('.vacio-cerrar');
+
+      // Las opciones pendientes no navegan a un PDF que aún no existe
+      menu.querySelectorAll('.vacio-opcion.pendiente').forEach(function (op) {
+        op.setAttribute('aria-disabled', 'true');
+        op.setAttribute('tabindex', '-1');
+        op.addEventListener('click', function (e) { e.preventDefault(); });
+      });
+
+      function abrirMenu() {
+        menu.showModal();
+        document.body.classList.add('sin-scroll');
+      }
+
+      function cerrarMenu() {
+        menu.classList.add('saliendo');
+        setTimeout(function () {
+          menu.classList.remove('saliendo');
+          menu.close();
+        }, 350);
+      }
+
+      abrir.addEventListener('click', abrirMenu);
+      cerrar.addEventListener('click', cerrarMenu);
+
+      // Clic fuera del contenido cierra el menú
+      menu.addEventListener('click', function (e) {
+        if (!e.target.closest('.vacio-contenido') && !e.target.closest('.vacio-cerrar')) cerrarMenu();
+      });
+
+      // Esc: animación de salida en lugar del cierre seco
+      menu.addEventListener('cancel', function (e) { e.preventDefault(); cerrarMenu(); });
+
+      menu.addEventListener('close', function () {
+        document.body.classList.remove('sin-scroll');
+        abrir.focus();
+      });
+    })();
+  </script>
 </body>
 </html>
