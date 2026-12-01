@@ -60,6 +60,8 @@
     var master = ctx.createGain();
     master.gain.value = silencio ? 0 : 0.9;
     var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 6;
+    comp.attack.value = 0.003; comp.release.value = 0.25;
     master.connect(comp); comp.connect(ctx.destination);
 
     // ruido blanco reutilizable
@@ -67,7 +69,41 @@
     var d = buf.getChannelData(0);
     for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
-    return { ctx: ctx, master: master, ruido: buf, fuentes: [] };
+    // Sala de concierto: una reverberación hecha con ruido que se apaga
+    // (respuesta al impulso sintética), para que las cuerdas no suenen "secas"
+    var largo = ctx.sampleRate * 3.2;
+    var ir = ctx.createBuffer(2, largo, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) {
+      var dd = ir.getChannelData(ch);
+      for (var j = 0; j < largo; j++) dd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / largo, 2.6);
+    }
+    var sala = ctx.createConvolver(); sala.buffer = ir;
+    var salaG = ctx.createGain(); salaG.gain.value = 0.12;   // casi seco hasta que aparece el menú
+    sala.connect(salaG); salaG.connect(master);
+
+    return { ctx: ctx, master: master, ruido: buf, fuentes: [], sala: sala, salaG: salaG };
+  }
+
+  // Cuerpo del violín: filtros que imitan las resonancias de la caja
+  // de madera y el brillo áspero del sul ponticello (arco junto al puente).
+  function cuerpoViolin() {
+    var c = A.ctx;
+    var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 190;
+    var madera = c.createBiquadFilter(); madera.type = 'peaking'; madera.frequency.value = 290; madera.Q.value = 1.3; madera.gain.value = 4;
+    var nasal = c.createBiquadFilter(); nasal.type = 'peaking'; nasal.frequency.value = 1100; nasal.Q.value = 1.2; nasal.gain.value = -3;
+    var puente = c.createBiquadFilter(); puente.type = 'peaking'; puente.frequency.value = 2900; puente.Q.value = 1.4; puente.gain.value = 5.5;
+    var aire = c.createBiquadFilter(); aire.type = 'highshelf'; aire.frequency.value = 5200; aire.gain.value = 3;
+    var tope = c.createBiquadFilter(); tope.type = 'lowpass'; tope.frequency.value = 9500;
+    // saturación suave: cuanto más fuerte tocan, más se "rasga" el sonido
+    var rasgo = c.createWaveShaper(), curva = new Float32Array(2048);
+    for (var i = 0; i < 2048; i++) { var x = i / 1023.5 - 1; curva[i] = Math.tanh(x * 1.6) / Math.tanh(1.6); }
+    rasgo.curve = curva; rasgo.oversample = '2x';
+    hp.connect(madera); madera.connect(nasal); nasal.connect(puente); puente.connect(rasgo); rasgo.connect(aire); aire.connect(tope);
+    var seco = c.createGain(); seco.gain.value = 0.8;
+    var mojado = c.createGain(); mojado.gain.value = 0.6;
+    tope.connect(seco); seco.connect(A.master);
+    tope.connect(mojado); mojado.connect(A.sala);
+    return hp;   // entrada de la cadena
   }
 
   function seguir(nodo) { A.fuentes.push(nodo); return nodo; }
@@ -87,7 +123,7 @@
 
   // Los sonidos ya no se programan con horas fijas: cada uno arranca
   // cuando la cuenta realmente llega a ese punto (la cuenta la marca la voz).
-  var sonando = { dron: null, voces: [] };
+  var sonando = { dron: null, voces: [], arco: [] };
 
   // zumbido grave que acompaña toda la cuenta (crece durante ~8 s)
   function dronEmpieza() {
@@ -105,52 +141,222 @@
     sonando.dron = g;
   }
 
-  // Clúster de cuerdas: 24 voces separadas por cuartos de tono, cada una
-  // con su propio trémolo. Entra en el "three" y crece hasta la explosión.
+  // Sección de cuerdas: 24 "atriles" separados por cuartos de tono.
+  // Cada atril son dos violines ligeramente desafinados entre sí, con:
+  //   - vibrato irregular (cada músico vibra a su ritmo),
+  //   - trémolo de arco (cambios rápidos de dirección del arco),
+  //   - entradas escalonadas, como músicos reales que no entran al mismo tiempo.
+  // Encima va el ruido del arco (la resina raspando) en tres bandas.
+  // Entra en el "three" y crece hasta la explosión.
   function clusterEntra() {
     var c = A.ctx, ahora = c.currentTime;
-    var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
-    var pico = c.createBiquadFilter(); pico.type = 'peaking'; pico.frequency.value = 3200; pico.gain.value = 6;
-    hp.connect(pico); pico.connect(A.master);
+    var entrada = cuerpoViolin();
+    A.entradaCuerdas = entrada;
     sonando.voces = [];
+
     for (var i = 0; i < 24; i++) {
       var base = 1046.5 * Math.pow(2, i / 24);            // desde Do6, en cuartos de tono
-      var o = seguir(c.createOscillator());
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(base, ahora);
-      var trem = c.createGain(); trem.gain.value = 0;      // trémolo con una LFO
-      var lfo = seguir(c.createOscillator()); lfo.frequency.value = 9 + Math.random() * 7;
-      var lfoG = c.createGain(); lfoG.gain.value = 0.5;
-      lfo.connect(lfoG); lfoG.connect(trem.gain);
+      var t = ahora + Math.random() * 0.9;                // entrada escalonada
+      var oscs = [];
+
+      // vibrato: rápido y algo irregular, más una deriva lenta de afinación
+      var vib = seguir(c.createOscillator()); vib.frequency.value = 5 + Math.random() * 1.8;
+      var vibG = c.createGain(); vibG.gain.value = base * (0.003 + Math.random() * 0.004);
+      var deriva = seguir(c.createOscillator()); deriva.frequency.value = 0.15 + Math.random() * 0.35;
+      var derivaG = c.createGain(); derivaG.gain.value = base * 0.004;
+      vib.connect(vibG); deriva.connect(derivaG);
+
+      // trémolo de arco: onda cuadrada suavizada (ataques del arco, no un "wah")
+      var trem = c.createGain(); trem.gain.value = 0.6;
+      var arco = seguir(c.createOscillator()); arco.type = 'square'; arco.frequency.value = 11 + Math.random() * 6;
+      var suave = c.createBiquadFilter(); suave.type = 'lowpass'; suave.frequency.value = 45;
+      var arcoG = c.createGain(); arcoG.gain.value = 0.4;
+      arco.connect(suave); suave.connect(arcoG); arcoG.connect(trem.gain);
+
+      [-1, 1].forEach(function (lado) {
+        var o = seguir(c.createOscillator());
+        o.type = 'sawtooth';
+        o.detune.value = lado * (3 + Math.random() * 6);  // dos músicos, nunca idénticos
+        o.frequency.setValueAtTime(base, ahora);
+        vibG.connect(o.frequency); derivaG.connect(o.frequency);
+        o.connect(trem);
+        o.start(t);
+        oscs.push(o);
+      });
+
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.022, t + 3);   // crece y se sostiene
+      trem.connect(g); g.connect(entrada);
+      vib.start(t); deriva.start(t); arco.start(t);
+      sonando.voces.push({ oscs: oscs, mods: [vib, deriva, arco], g: g, base: base, arco: arco, vibG: vibG });
+    }
+
+    // ruido del arco: la resina raspando la cuerda
+    sonando.arco = [];
+    [1900, 3300, 5600].forEach(function (f) {
+      var src = seguir(c.createBufferSource()); src.buffer = A.ruido; src.loop = true;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.9;
       var g = c.createGain();
       g.gain.setValueAtTime(0.0001, ahora);
-      g.gain.exponentialRampToValueAtTime(0.022, ahora + 3); // crece y se sostiene
-      o.connect(trem); trem.connect(g); g.connect(hp);
-      o.start(ahora); lfo.start(ahora);
-      sonando.voces.push({ o: o, lfo: lfo, g: g, base: base });
+      g.gain.exponentialRampToValueAtTime(0.05, ahora + 3);
+      src.connect(bp); bp.connect(g); g.connect(entrada);
+      src.start(ahora, Math.random());
+      sonando.arco.push({ src: src, g: g });
+    });
+  }
+
+  // Golpes col legno: la madera del arco golpeando las cuerdas,
+  // dispersos durante la explosión (una técnica típica de esta música)
+  function golpesColLegno(desde, cuantos, durante) {
+    var c = A.ctx;
+    for (var k = 0; k < cuantos; k++) {
+      var t = desde + Math.random() * durante;
+      var src = seguir(c.createBufferSource()); src.buffer = A.ruido;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 900 + Math.random() * 2600; bp.Q.value = 9;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.38, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      src.connect(bp); bp.connect(g); g.connect(A.entradaCuerdas || A.master);
+      src.start(t, Math.random()); src.stop(t + 0.07);
     }
   }
 
-  // En el cero: corte seco, medio segundo de silencio total y el golpe.
-  // Las cuerdas regresan deslizándose (glissandi): unas bajan, otras suben.
+  // Una cuerda individual (un solo violín) que entra en un momento dado.
+  //   frec:      nota de partida
+  //   env:       [[segundo, volumen], …] envolvente de volumen (tiempos absolutos)
+  //   gliss:     [[segundo, frecuencia], …] deslizamientos de afinación
+  //   fin:       cuándo se detiene
+  //   furia:     velocidad del trémolo de arco (golpes por segundo)
+  function cuerda(frec, env, gliss, fin, furia, ensamble) {
+    var c = A.ctx, t0 = env[0][0];
+    var vib = seguir(c.createOscillator()); vib.frequency.value = 5 + Math.random() * 2;
+    var vibG = c.createGain(); vibG.gain.value = frec * (0.004 + Math.random() * 0.004);
+    vib.connect(vibG);
+    var trem = c.createGain(); trem.gain.value = 0.62;
+    var arco = seguir(c.createOscillator()); arco.type = 'square'; arco.frequency.value = furia;
+    var suave = c.createBiquadFilter(); suave.type = 'lowpass'; suave.frequency.value = 50;
+    var arcoG = c.createGain(); arcoG.gain.value = 0.32;
+    arco.connect(suave); suave.connect(arcoG); arcoG.connect(trem.gain);
+
+    var oscs = [];
+    (ensamble ? [-1, 1] : [0]).forEach(function (lado) {
+      var o = seguir(c.createOscillator());
+      o.type = 'sawtooth';
+      o.detune.value = lado * (3 + Math.random() * 5);
+      o.frequency.setValueAtTime(frec, t0);
+      (gliss || []).forEach(function (g) { o.frequency.exponentialRampToValueAtTime(g[1], g[0]); });
+      vibG.connect(o.frequency);
+      o.connect(trem);
+      o.start(t0); o.stop(fin);
+      oscs.push(o);
+    });
+
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    env.forEach(function (p, i) {
+      if (i === 0) return;
+      if (p[1] <= 0.0001) g.gain.exponentialRampToValueAtTime(0.0001, p[0]);
+      else g.gain.linearRampToValueAtTime(p[1], p[0]);
+    });
+    trem.connect(g); g.connect(A.entradaCuerdas || cuerpoViolin());
+    vib.start(t0); arco.start(t0); vib.stop(fin); arco.stop(fin);
+    return { oscs: oscs, arco: arco, arcoG: arcoG, vibG: vibG, g: g };
+  }
+
+  // EN EL CERO — estructura inspirada en el Treno:
+  //   0.0 s  corte seco del crescendo y medio segundo de silencio
+  //   0.5 s  la bomba: entra UNA sola cuerda, aguda y desgarrada
+  //   1.7 s  entra la segunda cuerda, a un cuarto de tono: chocan
+  //   2.9 s  entran las demás, una tras otra, y todo crece hasta el clímax
+  //   5.1 s  clímax: las demás se retiran hacia la reverberación, la sala
+  //          se abre (aparece el menú) y la cuerda principal se calma
+  var CLIMAX = 4.6;   // segundos después de la bomba (r)
+
   function audioDetona() {
-    var c = A.ctx, ahora = c.currentTime, regreso = ahora + 0.5;
+    var c = A.ctx, ahora = c.currentTime, r = ahora + 0.5, k;
+    if (!A.entradaCuerdas) A.entradaCuerdas = cuerpoViolin();
+    var cima = r + CLIMAX;
+
+    // el eco de la sala también se corta: el medio segundo es silencio absoluto
+    A.salaG.gain.cancelScheduledValues(ahora);
+    A.salaG.gain.setValueAtTime(0, ahora);
+    A.salaG.gain.setValueAtTime(0.12, r);
+    // después del clímax la sala se abre
+    A.salaG.gain.setValueAtTime(0.12, cima);
+    A.salaG.gain.linearRampToValueAtTime(1.1, cima + 1.2);
+
+    // corte del crescendo de la cuenta
     if (sonando.dron) {
       sonando.dron.gain.cancelScheduledValues(ahora);
       sonando.dron.gain.setValueAtTime(0.0001, ahora);
     }
     sonando.voces.forEach(function (v) {
-      var destino = v.base * Math.pow(2, (Math.random() < 0.6 ? -1 : 1) * (0.5 + Math.random() * 2.2));
       v.g.gain.cancelScheduledValues(ahora);
       v.g.gain.setValueAtTime(0.0001, ahora);
-      v.g.gain.setValueAtTime(0.0001, regreso);
-      v.g.gain.exponentialRampToValueAtTime(0.04, regreso + 0.08);
-      v.g.gain.exponentialRampToValueAtTime(0.0001, regreso + 8);
-      v.o.frequency.cancelScheduledValues(ahora);
-      v.o.frequency.setValueAtTime(v.base, regreso);
-      v.o.frequency.exponentialRampToValueAtTime(destino, regreso + 6);
-      v.o.stop(regreso + 8.2); v.lfo.stop(regreso + 8.2);
+      v.oscs.forEach(function (o) { o.stop(ahora + 0.05); });
+      v.mods.forEach(function (m) { m.stop(ahora + 0.05); });
     });
-    estruendo(regreso);
+
+    // ruido del arco: casi nada con una cuerda, crece con las entradas
+    // y se apaga en la reverberación
+    (sonando.arco || []).forEach(function (a) {
+      a.g.gain.cancelScheduledValues(ahora);
+      a.g.gain.setValueAtTime(0.0001, ahora);
+      a.g.gain.setValueAtTime(0.0001, r);
+      a.g.gain.exponentialRampToValueAtTime(0.012, r + 0.2);
+      a.g.gain.exponentialRampToValueAtTime(0.03, r + 2.6);
+      a.g.gain.exponentialRampToValueAtTime(0.14, cima);
+      a.g.gain.exponentialRampToValueAtTime(0.0001, cima + 2.5);
+      a.src.stop(cima + 2.7);
+    });
+
+    // 1) LA cuerda principal: entra sola con la bomba, crece con las
+    //    demás y, después del clímax, se calma y queda sonando en la sala
+    var primera = 2489;   // Re#7: muy aguda, como el inicio del Treno
+    var p1 = cuerda(primera, [
+      [r, 0.0001], [r + 0.03, 0.11],        // golpe inmediato, sola
+      [r + 1.2, 0.11],
+      [cima, 0.145],                        // clímax
+      [cima + 1.8, 0.05],                   // se calma
+      [cima + 6, 0.035],
+      [cima + 10, 0.0001]
+    ], [[cima, primera], [cima + 9, primera * 0.94]], cima + 10.2, 14, false);
+    // calmarse: el arco deja de atacar (de trémolo furioso a nota larga)
+    // y el vibrato se vuelve suave
+    p1.arco.frequency.setValueAtTime(14, cima);
+    p1.arco.frequency.linearRampToValueAtTime(4, cima + 2);
+    p1.arcoG.gain.setValueAtTime(0.32, cima);
+    p1.arcoG.gain.linearRampToValueAtTime(0.04, cima + 2.5);
+    p1.vibG.gain.setValueAtTime(p1.vibG.gain.value, cima);
+    p1.vibG.gain.linearRampToValueAtTime(primera * 0.0035, cima + 2.5);
+
+    // 2) la segunda cuerda: un cuarto de tono arriba. Chocan.
+    var segunda = primera * Math.pow(2, 1 / 24);
+    cuerda(segunda, [
+      [r + 1.2, 0.0001], [r + 1.25, 0.09],
+      [cima, 0.12],
+      [cima + 2.5, 0.0001]
+    ], [[cima, segunda], [cima + 2.5, segunda * 1.06]], cima + 2.6, 13, false);
+
+    // 3) las demás: entran una tras otra y la intensidad crece hasta
+    //    el clímax; luego se retiran deslizándose hacia la reverberación
+    for (k = 0; k < 22; k++) {
+      var f = 1046.5 * Math.pow(2, ((k * 7) % 22) / 24 + (k % 3) * 0.33);  // cuartos de tono repartidos
+      var entra = r + 2.4 + k * ((CLIMAX - 2.6) / 22);
+      var sale = cima + 1.2 + Math.random() * 1.3;
+      cuerda(f, [
+        [entra, 0.0001], [entra + 0.04, 0.035 + k * 0.0015],
+        [cima, 0.058],
+        [sale, 0.0001]
+      ], [[cima, f], [sale, f * Math.pow(2, (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.9))]],
+      sale + 0.1, 12 + Math.random() * 7, true);
+    }
+
+    golpesColLegno(r + 2.6, 22, CLIMAX - 2.4);   // golpes de madera durante las entradas
+    estruendo(r);
   }
 
   // estruendo de la explosión: ruido filtrado + caída de tono grave
@@ -162,7 +368,7 @@
     lp.frequency.exponentialRampToValueAtTime(120, cuando + 4);
     var g = c.createGain();
     g.gain.setValueAtTime(0.0001, cuando);
-    g.gain.exponentialRampToValueAtTime(0.9, cuando + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.45, cuando + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, cuando + 6);
     src.connect(lp); lp.connect(g); g.connect(A.master);
     src.start(cuando); src.stop(cuando + 6.2);
@@ -172,7 +378,7 @@
     o.frequency.exponentialRampToValueAtTime(28, cuando + 3);
     var g2 = c.createGain();
     g2.gain.setValueAtTime(0.0001, cuando);
-    g2.gain.exponentialRampToValueAtTime(0.8, cuando + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.7, cuando + 0.02);
     g2.gain.exponentialRampToValueAtTime(0.0001, cuando + 4);
     o.connect(g2); g2.connect(A.master);
     o.start(cuando); o.stop(cuando + 4.2);
@@ -181,7 +387,7 @@
   function pararAudio() {
     if (!A) return;
     try { A.master.gain.setTargetAtTime(0, A.ctx.currentTime, 0.05); } catch (e) {}
-    var viejo = A; A = null; sonando = { dron: null, voces: [] };
+    var viejo = A; A = null; sonando = { dron: null, voces: [], arco: [] };
     setTimeout(function () { try { viejo.ctx.close(); } catch (e) {} }, 300);
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
   }
@@ -449,13 +655,26 @@
       menu.classList.add('detonado');
     });
     // la explosión y el caos duran ~4 s antes de que el CV empiece a formarse
-    despues(4500, function () { fase = 'forma'; tForma = performance.now(); });
-    despues(7600, terminar);
+    // el caos dura ~3 s; el CV se forma mientras las cuerdas llegan al clímax
+    // y el menú aparece justo cuando se abre la reverberación
+    despues(3600, function () { fase = 'forma'; tForma = performance.now(); });
+    despues(5600, terminar);
   }
 
   // Muestra el menú real. Las partículas de las letras se desvanecen
   // y el resto queda flotando como ceniza.
+  // Cuando el menú del CV ya está armado, la sala se abre: lo que queda
+  // de las cuerdas se queda resonando como en una sala de concierto.
+  function abrirSala() {
+    if (!A || !A.salaG) return;
+    var c = A.ctx, ahora = c.currentTime;
+    A.salaG.gain.cancelScheduledValues(ahora);
+    A.salaG.gain.setValueAtTime(A.salaG.gain.value, ahora);
+    A.salaG.gain.linearRampToValueAtTime(1.1, ahora + 1.5);
+  }
+
   function terminar() {
+    abrirSala();
     fase = 'lista';
     capa.hidden = true;
     flashEl.classList.remove('activo');
