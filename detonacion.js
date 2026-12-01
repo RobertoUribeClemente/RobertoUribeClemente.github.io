@@ -28,6 +28,7 @@
 
   var capa = menu.querySelector('.secuencia');
   var fechaEl = menu.querySelector('.secuencia-fecha');
+  var horaEl = menu.querySelector('.secuencia-hora');
   var cuentaEl = menu.querySelector('.secuencia-cuenta');
   var flashEl = menu.querySelector('.secuencia-flash');
   var saltarBtn = menu.querySelector('.secuencia-saltar');
@@ -84,60 +85,72 @@
     src.start(cuando, Math.random()); src.stop(cuando + 0.08);
   }
 
-  // zumbido grave que acompaña toda la cuenta
-  function dron(inicio, fin) {
-    var c = A.ctx, lp = c.createBiquadFilter();
+  // Los sonidos ya no se programan con horas fijas: cada uno arranca
+  // cuando la cuenta realmente llega a ese punto (la cuenta la marca la voz).
+  var sonando = { dron: null, voces: [] };
+
+  // zumbido grave que acompaña toda la cuenta (crece durante ~8 s)
+  function dronEmpieza() {
+    var c = A.ctx, ahora = c.currentTime, lp = c.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 260;
     var g = c.createGain();
-    g.gain.setValueAtTime(0.0001, inicio);
-    g.gain.exponentialRampToValueAtTime(0.09, fin);
-    g.gain.setValueAtTime(0.0001, fin + 0.01);         // se corta en el cero
+    g.gain.setValueAtTime(0.0001, ahora);
+    g.gain.exponentialRampToValueAtTime(0.09, ahora + 8);
     [55, 55.6, 82.4].forEach(function (f) {
       var o = seguir(c.createOscillator());
       o.type = 'sawtooth'; o.frequency.value = f;
-      o.connect(lp); o.start(inicio); o.stop(fin + 0.05);
+      o.connect(lp); o.start(ahora);
     });
     lp.connect(g); g.connect(A.master);
+    sonando.dron = g;
   }
 
-  // Clúster de cuerdas: 24 voces separadas por cuartos de tono,
-  // cada una con su propio trémolo. Entra en el "three", se corta
-  // en el cero y regresa con la explosión, deslizándose (glissandi).
-  function cluster(entra, cero) {
-    var c = A.ctx;
+  // Clúster de cuerdas: 24 voces separadas por cuartos de tono, cada una
+  // con su propio trémolo. Entra en el "three" y crece hasta la explosión.
+  function clusterEntra() {
+    var c = A.ctx, ahora = c.currentTime;
     var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
     var pico = c.createBiquadFilter(); pico.type = 'peaking'; pico.frequency.value = 3200; pico.gain.value = 6;
     hp.connect(pico); pico.connect(A.master);
-    var regreso = cero + 0.5;
-
+    sonando.voces = [];
     for (var i = 0; i < 24; i++) {
       var base = 1046.5 * Math.pow(2, i / 24);            // desde Do6, en cuartos de tono
       var o = seguir(c.createOscillator());
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(base, entra);
-      // glissando lento después de la explosión: unas voces bajan, otras suben
-      var destino = base * Math.pow(2, (Math.random() < 0.6 ? -1 : 1) * (0.5 + Math.random() * 2.2));
-      o.frequency.setValueAtTime(base, regreso);
-      o.frequency.exponentialRampToValueAtTime(destino, regreso + 6);
-
-      // trémolo: una LFO modula la ganancia de cada voz
-      var trem = c.createGain(); trem.gain.value = 0;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(base, ahora);
+      var trem = c.createGain(); trem.gain.value = 0;      // trémolo con una LFO
       var lfo = seguir(c.createOscillator()); lfo.frequency.value = 9 + Math.random() * 7;
       var lfoG = c.createGain(); lfoG.gain.value = 0.5;
       lfo.connect(lfoG); lfoG.connect(trem.gain);
-
       var g = c.createGain();
-      g.gain.setValueAtTime(0.0001, entra);
-      g.gain.exponentialRampToValueAtTime(0.022, cero - 0.05);   // crece hasta el cero
-      g.gain.setValueAtTime(0.0001, cero);                       // silencio total
-      g.gain.setValueAtTime(0.0001, regreso);
-      g.gain.exponentialRampToValueAtTime(0.04, regreso + 0.08); // golpe
-      g.gain.exponentialRampToValueAtTime(0.0001, regreso + 8);  // se disuelve
-
+      g.gain.setValueAtTime(0.0001, ahora);
+      g.gain.exponentialRampToValueAtTime(0.022, ahora + 3); // crece y se sostiene
       o.connect(trem); trem.connect(g); g.connect(hp);
-      o.start(entra); lfo.start(entra);
-      o.stop(regreso + 8.2); lfo.stop(regreso + 8.2);
+      o.start(ahora); lfo.start(ahora);
+      sonando.voces.push({ o: o, lfo: lfo, g: g, base: base });
     }
+  }
+
+  // En el cero: corte seco, medio segundo de silencio total y el golpe.
+  // Las cuerdas regresan deslizándose (glissandi): unas bajan, otras suben.
+  function audioDetona() {
+    var c = A.ctx, ahora = c.currentTime, regreso = ahora + 0.5;
+    if (sonando.dron) {
+      sonando.dron.gain.cancelScheduledValues(ahora);
+      sonando.dron.gain.setValueAtTime(0.0001, ahora);
+    }
+    sonando.voces.forEach(function (v) {
+      var destino = v.base * Math.pow(2, (Math.random() < 0.6 ? -1 : 1) * (0.5 + Math.random() * 2.2));
+      v.g.gain.cancelScheduledValues(ahora);
+      v.g.gain.setValueAtTime(0.0001, ahora);
+      v.g.gain.setValueAtTime(0.0001, regreso);
+      v.g.gain.exponentialRampToValueAtTime(0.04, regreso + 0.08);
+      v.g.gain.exponentialRampToValueAtTime(0.0001, regreso + 8);
+      v.o.frequency.cancelScheduledValues(ahora);
+      v.o.frequency.setValueAtTime(v.base, regreso);
+      v.o.frequency.exponentialRampToValueAtTime(destino, regreso + 6);
+      v.o.stop(regreso + 8.2); v.lfo.stop(regreso + 8.2);
+    });
+    estruendo(regreso);
   }
 
   // estruendo de la explosión: ruido filtrado + caída de tono grave
@@ -168,7 +181,7 @@
   function pararAudio() {
     if (!A) return;
     try { A.master.gain.setTargetAtTime(0, A.ctx.currentTime, 0.05); } catch (e) {}
-    var viejo = A; A = null;
+    var viejo = A; A = null; sonando = { dron: null, voces: [] };
     setTimeout(function () { try { viejo.ctx.close(); } catch (e) {} }, 300);
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
   }
@@ -186,18 +199,28 @@
     elegirVoz();
     speechSynthesis.onvoiceschanged = elegirVoz;
   }
-  // Cada número se dice exactamente en su segundo: antes de hablar se
-  // cancela lo que haya quedado pendiente, así la voz nunca se atrasa
-  // respecto a la cuenta de la pantalla (sin cola de palabras).
-  function decir(n) {
-    if (silencio || !('speechSynthesis' in window)) return;
+  // Dice un número y avisa cuándo empezó y cuándo terminó de decirlo.
+  // La cuenta espera a que la voz termine antes de pasar al siguiente
+  // número: si la computadora se traba, la cuenta espera en vez de
+  // desfasarse. Si no hay voz (silencio o navegador sin síntesis),
+  // avisa de inmediato y la cuenta sigue con el reloj.
+  function decir(n, alEmpezar, alTerminar) {
+    var empezo = false, termino = false;
+    function empieza() { if (!empezo) { empezo = true; alEmpezar(); } }
+    function acaba() { if (!termino) { termino = true; empieza(); alTerminar(); } }
+    if (silencio || !('speechSynthesis' in window)) { empieza(); acaba(); return; }
     try {
-      speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(NUM[n]);
       u.lang = 'en-US'; u.rate = 1.1; u.pitch = 0.55; u.volume = 0.95;
       if (voz) u.voice = voz;
+      u.onstart = empieza;
+      u.onend = acaba;
+      u.onerror = acaba;
       speechSynthesis.speak(u);
-    } catch (e) {}
+      // redes de seguridad: si el navegador nunca avisa, no se queda trabada
+      setTimeout(empieza, 1200);
+      setTimeout(acaba, 3000);
+    } catch (e) { empieza(); acaba(); }
   }
 
   // "Calienta" el motor de voz durante la tarjeta de fecha: la primera
@@ -358,47 +381,65 @@
   /* ======================================================
      SECUENCIA
      ====================================================== */
+  // Hora de la prueba Trinity: 5:29:45 a. m. La hora avanza un segundo
+  // con cada número de la cuenta y llega a :45 justo en la explosión.
+  function ponerHora(seg) {
+    var lang = document.documentElement.lang || 'es', ss = (seg < 10 ? '0' : '') + seg;
+    horaEl.textContent =
+      lang === 'en' ? '5:29:' + ss + ' a.m.' :
+      lang === 'fr' ? '5 h 29 min ' + ss + ' s' :
+                      '5:29:' + ss + ' a. m.';
+  }
+
+  var sesion = 0;   // invalida avisos viejos si se cierra o se salta
+
   function iniciar() {
+    var mia = ++sesion;
     menu.classList.add('en-secuencia');
     capa.hidden = false;
-    fechaEl.classList.remove('visible');
+    fechaEl.classList.remove('visible', 'detonada');
     cuentaEl.textContent = '';
+    ponerHora(35);
     actualizarSonido();
     medir();
 
     A = crearAudio();
-    var base = A ? A.ctx.currentTime + 0.05 : 0;
-
     fase = 'cuenta';
+
     // 1. tarjeta de fecha (y mientras tanto se prepara la voz)
     despues(150, function () { fechaEl.classList.add('visible'); calentarVoz(); });
+    despues(1000, function () { ponerHora(36); });
 
-    // 2. cuenta regresiva: 8 … 1 cada segundo; al llegar a cero (10 s), la explosión
-    var INICIO = 2000;
-    if (A) {
-      dron(base + INICIO / 1000, base + (INICIO + 8000) / 1000);
-      cluster(base + (INICIO + 5000) / 1000, base + (INICIO + 8000) / 1000);
-      estruendo(base + (INICIO + 8500) / 1000);
-    }
-    for (var n = 8; n >= 0; n--) {
-      (function (n) {
-        var cuando = INICIO + (8 - n) * 1000;
-        // en el cero no hay número, ni voz, ni clic: directo a la explosión
-        if (n === 0) { despues(cuando, detonar); return; }
-        if (A) tic(base + cuando / 1000);
-        despues(cuando, function () {
-          cuentaEl.textContent = n;
-          cuentaEl.classList.remove('late'); void cuentaEl.offsetWidth; cuentaEl.classList.add('late');
-          decir(n);
-        });
-      })(n);
+    // 2. cuenta regresiva: 8 … 1. Cada paso dura al menos un segundo
+    //    y no avanza hasta que la voz terminó de decir el número.
+    despues(2000, function () { if (A) dronEmpieza(); contar(8); });
+
+    function contar(n) {
+      if (mia !== sesion) return;
+      if (n === 0) { detonar(); return; }       // en el cero: directo a la explosión
+      var inicio = 0;
+      decir(n, function alEmpezar() {
+        if (mia !== sesion) return;
+        inicio = performance.now();
+        cuentaEl.textContent = n;
+        cuentaEl.classList.remove('late'); void cuentaEl.offsetWidth; cuentaEl.classList.add('late');
+        ponerHora(45 - n);
+        if (A) { tic(A.ctx.currentTime); if (n === 3) clusterEntra(); }
+      }, function alTerminar() {
+        if (mia !== sesion) return;
+        var falta = Math.max(0, 1000 - (performance.now() - inicio));
+        despues(falta, function () { contar(n - 1); });
+      });
     }
   }
 
   function detonar() {
-    fechaEl.classList.remove('visible');
+    ponerHora(45);
+    fechaEl.classList.add('detonada');           // la hora queda visible sobre el destello
+    despues(1600, function () { fechaEl.classList.remove('visible'); });
     flashEl.classList.add('activo');
     cuentaEl.textContent = '';
+    if (A) audioDetona();
     // medio segundo de silencio y blanco, luego la nube
     despues(500, function () {
       // el contenido real debe estar en su lugar (invisible) para medir las letras
@@ -428,6 +469,7 @@
   }
 
   function saltar() {
+    sesion++;
     timers.forEach(clearTimeout); timers = [];
     pararAudio();
     if (!P.length) { medir(); crearParticulas(); }
@@ -489,6 +531,7 @@
   };
 
   window.detonacionAlCerrar = function () {
+    sesion++;
     timers.forEach(clearTimeout); timers = [];
     pararAudio();
     cancelAnimationFrame(raf);

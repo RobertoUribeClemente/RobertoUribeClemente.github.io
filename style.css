@@ -1006,3 +1006,7 @@ body.al-reves main { text-shadow: 0 0 10px rgba(255,74,61,.45); }
 @media (max-width: 480px) {
   .vacio h2 { font-size: 1.75rem; white-space: nowrap; letter-spacing: .04em; }
 }
+
+/* la hora avanza con la cuenta; en la explosión queda en negro sobre el destello */
+.secuencia-hora { font-variant-numeric: tabular-nums; }
+.secuencia-fecha.detonada { z-index: 2; color: #fff; mix-blend-mode: difference; transition: opacity 1.2s; }
