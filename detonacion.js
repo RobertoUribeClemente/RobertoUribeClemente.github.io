@@ -373,7 +373,7 @@
     // 1. tarjeta de fecha (y mientras tanto se prepara la voz)
     despues(150, function () { fechaEl.classList.add('visible'); calentarVoz(); });
 
-    // 2. cuenta regresiva: 8 … 1 cada segundo, el cero a los 10 s
+    // 2. cuenta regresiva: 8 … 1 cada segundo; al llegar a cero (10 s), la explosión
     var INICIO = 2000;
     if (A) {
       dron(base + INICIO / 1000, base + (INICIO + 8000) / 1000);
@@ -383,12 +383,13 @@
     for (var n = 8; n >= 0; n--) {
       (function (n) {
         var cuando = INICIO + (8 - n) * 1000;
+        // en el cero no hay número, ni voz, ni clic: directo a la explosión
+        if (n === 0) { despues(cuando, detonar); return; }
         if (A) tic(base + cuando / 1000);
         despues(cuando, function () {
           cuentaEl.textContent = n;
           cuentaEl.classList.remove('late'); void cuentaEl.offsetWidth; cuentaEl.classList.add('late');
           decir(n);
-          if (n === 0) detonar();
         });
       })(n);
     }
