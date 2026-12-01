@@ -186,11 +186,28 @@
     elegirVoz();
     speechSynthesis.onvoiceschanged = elegirVoz;
   }
+  // Cada número se dice exactamente en su segundo: antes de hablar se
+  // cancela lo que haya quedado pendiente, así la voz nunca se atrasa
+  // respecto a la cuenta de la pantalla (sin cola de palabras).
   function decir(n) {
     if (silencio || !('speechSynthesis' in window)) return;
     try {
+      speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(NUM[n]);
-      u.lang = 'en-US'; u.rate = 0.95; u.pitch = 0.55; u.volume = 0.9;
+      u.lang = 'en-US'; u.rate = 1.1; u.pitch = 0.55; u.volume = 0.95;
+      if (voz) u.voice = voz;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // "Calienta" el motor de voz durante la tarjeta de fecha: la primera
+  // frase que se pide suele tardar en arrancar y desfasaba el "eight".
+  function calentarVoz() {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance('.');
+      u.volume = 0; u.rate = 2;
       if (voz) u.voice = voz;
       speechSynthesis.speak(u);
     } catch (e) {}
@@ -353,8 +370,8 @@
     var base = A ? A.ctx.currentTime + 0.05 : 0;
 
     fase = 'cuenta';
-    // 1. tarjeta de fecha
-    despues(150, function () { fechaEl.classList.add('visible'); });
+    // 1. tarjeta de fecha (y mientras tanto se prepara la voz)
+    despues(150, function () { fechaEl.classList.add('visible'); calentarVoz(); });
 
     // 2. cuenta regresiva: 8 … 1 cada segundo, el cero a los 10 s
     var INICIO = 2000;
@@ -389,8 +406,9 @@
       fase = 'caos';
       menu.classList.add('detonado');
     });
-    despues(3300, function () { fase = 'forma'; tForma = performance.now(); });
-    despues(6200, terminar);
+    // la explosión y el caos duran ~4 s antes de que el CV empiece a formarse
+    despues(4500, function () { fase = 'forma'; tForma = performance.now(); });
+    despues(7600, terminar);
   }
 
   // Muestra el menú real. Las partículas de las letras se desvanecen
@@ -406,7 +424,6 @@
       opacidadTexto = Math.max(0, 1 - (performance.now() - inicio) / 900);
       if (opacidadTexto > 0) requestAnimationFrame(apagar);
     })();
-    try { sessionStorage.setItem('detonacion-vista', '1'); } catch (e) {}
   }
 
   function saltar() {
@@ -448,9 +465,9 @@
   window.detonacionAlAbrir = function () {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(bucle);
-    var vista = false;
-    try { vista = sessionStorage.getItem('detonacion-vista') === '1'; } catch (e) {}
-    if (reducir || vista) {
+    // La secuencia corre cada vez que se abre el CV (se puede saltar).
+    // Solo se omite si el sistema pide "reducir movimiento".
+    if (reducir) {
       // ya la vieron (o piden menos movimiento): directo al menú, con ceniza flotando
       capa.hidden = true;
       menu.classList.remove('en-secuencia', 'detonado');
@@ -481,11 +498,10 @@
     ctx2d.clearRect(0, 0, W, H);
   };
 
-  // Ver la detonación otra vez: doble clic en "Expediente 01"
+  // Ver la detonación otra vez sin cerrar el menú: doble clic en "Expediente 01"
   var exp = menu.querySelector('.vacio-coordenadas');
   if (exp) {
     exp.addEventListener('dblclick', function () {
-      try { sessionStorage.removeItem('detonacion-vista'); } catch (e) {}
       window.detonacionAlCerrar();
       window.detonacionAlAbrir();
     });
