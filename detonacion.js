@@ -2,7 +2,8 @@
    Detonación + partículas (menú del CV)
    ----------------------------------------------------------
    Homenaje a "Gotta Light?" (Twin Peaks, Parte 8).
-   La primera vez que se abre el menú en la sesión:
+   Cada vez que se abre el menú (se puede saltar; si el sistema
+   pide "reducir movimiento", va directo al menú):
      1. tarjeta con fecha y lugar de la prueba Trinity,
      2. cuenta regresiva de 8 segundos,
      3. destello, medio segundo de silencio y la explosión,
