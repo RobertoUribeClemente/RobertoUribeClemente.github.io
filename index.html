@@ -8,19 +8,22 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Selector de idioma: fijo en la esquina, visible en toda la página -->
+  <div class="idiomas" role="group" aria-label="Idioma de la página" data-i18n-aria="aria_idiomas">
+    <button type="button" data-lang="es" aria-pressed="true" lang="es">ESP</button>
+    <button type="button" data-lang="en" aria-pressed="false" lang="en">ENG</button>
+    <button type="button" data-lang="fr" aria-pressed="false" lang="fr">FRA</button>
+  </div>
+
   <header class="hero">
     <div class="wrap">
-      <p class="kicker">Ciencia de Datos · ITAM</p>
+      <p class="kicker" data-i18n="kicker">Ciencia de Datos · ITAM</p>
       <h1>José Roberto<br>Uribe Clemente</h1>
-      <p class="lead">
-        Estudio la Licenciatura en Ciencia de Datos en el ITAM. Me interesa construir
-        cosas que funcionen de punta a punta: desde obtener y limpiar los datos hasta
-        servirlos en una API o un contenedor.
-      </p>
-      <nav class="links" aria-label="Enlaces principales">
+      <p class="lead" data-i18n="lead">Estudio la Licenciatura en Ciencia de Datos en el ITAM. Me interesa construir cosas que funcionen de punta a punta: desde obtener y limpiar los datos hasta servirlos en una API o un contenedor.</p>
+      <nav class="links" aria-label="Enlaces principales" data-i18n-aria="aria_nav">
         <a class="btn" href="https://github.com/RobertoUribeClemente" target="_blank" rel="noopener">GitHub</a>
         <a class="btn" href="https://www.linkedin.com/in/jos%C3%A9-roberto-uribe-clemente-305b38408" target="_blank" rel="noopener">LinkedIn</a>
-        <button class="btn primary" type="button" id="abrir-cv" aria-haspopup="dialog">CV</button>
+        <button class="btn" type="button" id="abrir-cv" aria-haspopup="dialog">CV</button>
         <a class="btn" href="https://letterboxd.com/BobUC05/" target="_blank" rel="noopener">Letterboxd</a>
       </nav>
     </div>
@@ -29,35 +32,35 @@
 
   <main class="wrap">
     <section id="sobre-mi">
-      <h2>Sobre mí</h2>
-      <p>
+      <h2 data-i18n="h_sobre">Sobre mí</h2>
+      <p data-i18n="sobre_1">
         Estoy en la Licenciatura en Ciencia de Datos del ITAM (egreso estimado: primavera 2029).
         Antes cursé tres años de Ingeniería en Negocios en paralelo, lo que me dejó una mirada
         práctica sobre cómo los datos se convierten en decisiones.
       </p>
-      <p>
+      <p data-i18n="sobre_2">
         Fuera del salón, trabajo con la comunidad estudiantil y produzco contenido audiovisual,
         así que me siento cómodo tanto frente a una terminal como detrás de una cámara.
       </p>
     </section>
 
     <section id="experiencia">
-      <h2>Experiencia</h2>
+      <h2 data-i18n="h_exp">Experiencia</h2>
       <ol class="timeline">
         <li>
-          <span class="when">ago 2026 – presente</span>
-          <h3>Becario · Dirección de Asuntos Estudiantiles, ITAM</h3>
-          <p>Atención a alumnos y apoyo en la organización de eventos.</p>
+          <span class="when" data-i18n="desde_ago">ago 2026 – presente</span>
+          <h3 data-i18n="exp1_t">Becario · Dirección de Asuntos Estudiantiles, ITAM</h3>
+          <p data-i18n="exp1_d">Atención a alumnos y apoyo en la organización de eventos.</p>
         </li>
         <li>
-          <span class="when">ago 2026 – presente</span>
-          <h3>Productor y editor · Podcast Plaza Roja, ITAM</h3>
-          <p>Preproducción, operación de cámaras y edición del podcast institucional.</p>
+          <span class="when" data-i18n="desde_ago">ago 2026 – presente</span>
+          <h3 data-i18n="exp2_t">Productor y editor · Podcast Plaza Roja, ITAM</h3>
+          <p data-i18n="exp2_d">Preproducción, operación de cámaras y edición del podcast institucional.</p>
         </li>
         <li>
           <span class="when">2026</span>
-          <h3>Premio de Investigación sobre Pensiones en México · AMAFORE e ITAM</h3>
-          <p>
+          <h3 data-i18n="exp3_t">Premio de Investigación sobre Pensiones en México · AMAFORE e ITAM</h3>
+          <p data-i18n="exp3_d">
             Participación en equipo con la investigación
             <em>“¿Cuánto costará la pensión que el SAR no garantice?”</em>;
             supervisé las primeras cuatro secciones.
@@ -67,57 +70,57 @@
     </section>
 
     <section id="habilidades">
-      <h2>Habilidades</h2>
+      <h2 data-i18n="h_hab">Habilidades</h2>
       <ul class="chips">
         <li>Python</li>
-        <li>Git y GitHub</li>
+        <li data-i18n="hab_git">Git y GitHub</li>
         <li>Docker</li>
         <li>FastAPI + Pydantic</li>
         <li>uv</li>
-        <li>Pruebas de APIs</li>
-        <li>Concurrencia</li>
-        <li>Agentes de código (Claude Code)</li>
+        <li data-i18n="hab_pruebas">Pruebas de APIs</li>
+        <li data-i18n="hab_conc">Concurrencia</li>
+        <li data-i18n="hab_agentes">Agentes de código (Claude Code)</li>
       </ul>
     </section>
 
     <section id="certificaciones">
-      <h2>Cursos y certificaciones</h2>
+      <h2 data-i18n="h_cert">Cursos y certificaciones</h2>
       <ul class="certs">
         <li>
           <a href="https://academy.claude.com/badges/4c1eae76-1162-48fb-b4e4-ba961cfb7b20" target="_blank" rel="noopener">Claude Code 101</a>
-          <span>Anthropic · nov 2026</span>
+          <span data-i18n="f_anth_nov">Anthropic · nov 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/6b7a183c99e44ea687d269c507e4bd94363d6fb9" target="_blank" rel="noopener">Introduction to FastAPI</a>
-          <span>DataCamp · oct 2026</span>
+          <span data-i18n="f_dc_oct">DataCamp · oct 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/09dfcb216c7984ca92a97a72668977a1a659dde8" target="_blank" rel="noopener">Intermediate Python for Developers</a>
-          <span>DataCamp · oct 2026</span>
+          <span data-i18n="f_dc_oct">DataCamp · oct 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/67a50187700993b0a0a5632003e65a1535c735cb" target="_blank" rel="noopener">Introduction to Python for Developers</a>
-          <span>DataCamp · oct 2026</span>
+          <span data-i18n="f_dc_oct">DataCamp · oct 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/b0c5ba3fe95be9f8732045b0a4e6163961df40e7" target="_blank" rel="noopener">Intermediate Docker</a>
-          <span>DataCamp · sep 2026</span>
+          <span data-i18n="f_dc_sep">DataCamp · sep 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/ace81974cf2bd70148a702feec3d7f094e87946a" target="_blank" rel="noopener">Introduction to Docker</a>
-          <span>DataCamp · sep 2026</span>
+          <span data-i18n="f_dc_sep">DataCamp · sep 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/4c0f9efa5e6449c8696f6fb053dfee159aab8fee" target="_blank" rel="noopener">Intermediate Git</a>
-          <span>DataCamp · sep 2026</span>
+          <span data-i18n="f_dc_sep">DataCamp · sep 2026</span>
         </li>
         <li>
           <a href="https://www.datacamp.com/completed/statement-of-accomplishment/course/9a27c296d7e6db94fc6a9685502d08e3224350a4" target="_blank" rel="noopener">Introduction to Git</a>
-          <span>DataCamp · sep 2026</span>
+          <span data-i18n="f_dc_sep">DataCamp · sep 2026</span>
         </li>
         <li>
           <a href="https://academy.claude.com/verify/a958494ce8c5ae260e8c0268db3bf16e" target="_blank" rel="noopener">Claude 101</a>
-          <span>Anthropic · ago 2026</span>
+          <span data-i18n="f_anth_ago">Anthropic · ago 2026</span>
         </li>
       </ul>
     </section>
@@ -125,7 +128,20 @@
 
   <footer>
     <div class="wrap">
-      <p>Hecho con HTML y CSS, publicado con GitHub Pages · 2026</p>
+      <p data-i18n="footer">Hecho con HTML, CSS y JavaScript, publicado con GitHub Pages · 2026</p>
+      <!-- shh… -->
+      <button class="buho" type="button" aria-label="Búho">
+        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <path d="M6 4 L11 10 Q16 7 21 10 L26 4 L26 20 Q26 29 16 29 Q6 29 6 20 Z" fill="currentColor"/>
+          <g class="buho-ojos">
+            <circle cx="11.5" cy="15" r="3.6" fill="#0b0909"/>
+            <circle cx="20.5" cy="15" r="3.6" fill="#0b0909"/>
+            <circle cx="11.5" cy="15" r="1.4" fill="#e8b23a"/>
+            <circle cx="20.5" cy="15" r="1.4" fill="#e8b23a"/>
+          </g>
+          <path d="M14.5 19 L16 22 L17.5 19 Z" fill="#0b0909"/>
+        </svg>
+      </button>
     </div>
     <div class="floor" aria-hidden="true"></div>
   </footer>
@@ -142,36 +158,57 @@
     <div class="vacio-grano" aria-hidden="true"></div>
     <div class="vacio-lineas" aria-hidden="true"></div>
 
-    <button class="vacio-cerrar" type="button" aria-label="Cerrar">×</button>
+    <!-- copia del selector: el menú del CV tapa la página, así que lleva el suyo -->
+    <div class="idiomas idiomas-vacio" role="group" aria-label="Idioma de la página" data-i18n-aria="aria_idiomas">
+      <button type="button" data-lang="es" aria-pressed="true" lang="es">ESP</button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">ENG</button>
+      <button type="button" data-lang="fr" aria-pressed="false" lang="fr">FRA</button>
+    </div>
+
+    <button class="vacio-cerrar" type="button" aria-label="Cerrar" data-i18n-aria="aria_cerrar">×</button>
+
+    <!-- Secuencia de la detonación (detonacion.js) -->
+    <div class="secuencia" hidden>
+      <p class="secuencia-fecha" data-i18n="v_fecha">16 de julio de 1945 · Nuevo México · 5:29:45 a. m.</p>
+      <p class="secuencia-cuenta" aria-hidden="true"></p>
+      <div class="secuencia-flash" aria-hidden="true"></div>
+      <div class="secuencia-controles">
+        <button type="button" class="secuencia-sonido" aria-pressed="true" aria-label="Sonido" data-i18n-aria="v_sonido">♪</button>
+        <button type="button" class="secuencia-saltar" data-i18n="v_saltar">Saltar ⏭</button>
+      </div>
+    </div>
 
     <div class="vacio-contenido">
-      <p class="vacio-coordenadas">Expediente 01 · Señal recibida</p>
+      <p class="vacio-coordenadas" data-i18n="v_coord" title="⟲">Expediente 01 · Señal recibida</p>
       <h2 id="vacio-titulo">Curriculum vitae</h2>
-      <p class="vacio-instruccion">Elige el idioma de la transmisión</p>
+      <p class="vacio-instruccion" data-i18n="v_instr">Elige el idioma de la transmisión</p>
 
       <ul class="vacio-opciones">
         <li>
           <a class="vacio-opcion" href="cv/cv-es.pdf" target="_blank" rel="noopener">
             <span class="opcion-idioma">Español</span>
             <span class="opcion-nivel">Lengua materna</span>
+            <span class="opcion-accion">Recibir señal</span>
           </a>
         </li>
         <li>
-          <a class="vacio-opcion" href="cv/cv-en.pdf" target="_blank" rel="noopener">
+          <a class="vacio-opcion" lang="en" href="cv/cv-en.pdf" target="_blank" rel="noopener">
             <span class="opcion-idioma">English</span>
             <span class="opcion-nivel">B2</span>
+            <span class="opcion-accion">Receive signal</span>
           </a>
         </li>
         <li>
-          <a class="vacio-opcion" href="cv/cv-fr.pdf" target="_blank" rel="noopener">
+          <a class="vacio-opcion" lang="fr" href="cv/cv-fr.pdf" target="_blank" rel="noopener">
             <span class="opcion-idioma">Français</span>
             <span class="opcion-nivel">B1</span>
+            <span class="opcion-accion">Recevoir le signal</span>
           </a>
         </li>
       </ul>
 
       <p class="vacio-frase" lang="en">“The owls are not what they seem.”</p>
-      <p class="vacio-pie">Cada señal abre el CV en PDF en una pestaña nueva.</p>
+      <p class="vacio-pie" data-i18n="v_pie">Cada señal abre el CV en PDF en una pestaña nueva.</p>
     </div>
   </dialog>
 
@@ -191,6 +228,7 @@
       function abrirMenu() {
         menu.showModal();
         document.body.classList.add('sin-scroll');
+        if (window.detonacionAlAbrir) window.detonacionAlAbrir();
       }
 
       function cerrarMenu() {
@@ -206,16 +244,176 @@
 
       // Clic fuera del contenido cierra el menú
       menu.addEventListener('click', function (e) {
-        if (!e.target.closest('.vacio-contenido') && !e.target.closest('.vacio-cerrar')) cerrarMenu();
+        if (!e.target.closest('.vacio-contenido') && !e.target.closest('.vacio-cerrar') && !e.target.closest('.idiomas') && !e.target.closest('.secuencia')) cerrarMenu();
       });
 
       // Esc: animación de salida en lugar del cierre seco
       menu.addEventListener('cancel', function (e) { e.preventDefault(); cerrarMenu(); });
 
       menu.addEventListener('close', function () {
+        if (window.detonacionAlCerrar) window.detonacionAlCerrar();
         document.body.classList.remove('sin-scroll');
         abrir.focus();
       });
+    })();
+  </script>
+  <script src="telon.js"></script>
+  <script src="secretos.js"></script>
+  <script src="detonacion.js"></script>
+
+  <!-- ======================================================
+       Traducciones (español por defecto, inglés y francés)
+       Cada texto traducible tiene data-i18n="clave".
+       Para cambiar un texto, edítalo aquí en los tres idiomas.
+       ====================================================== -->
+  <script>
+    (function () {
+      var T = {
+        es: {
+          titulo: 'José Roberto Uribe Clemente · Ciencia de Datos',
+          descripcion: 'Página personal de José Roberto Uribe Clemente, estudiante de Ciencia de Datos en el ITAM.',
+          aria_idiomas: 'Idioma de la página',
+          aria_nav: 'Enlaces principales',
+          aria_cerrar: 'Cerrar',
+          kicker: 'Ciencia de Datos · ITAM',
+          lead: 'Estudio la Licenciatura en Ciencia de Datos en el ITAM. Me interesa construir cosas que funcionen de punta a punta: desde obtener y limpiar los datos hasta servirlos en una API o un contenedor.',
+          h_sobre: 'Sobre mí',
+          sobre_1: 'Estoy en la Licenciatura en Ciencia de Datos del ITAM (egreso estimado: primavera 2029). Antes cursé tres años de Ingeniería en Negocios en paralelo, lo que me dejó una mirada práctica sobre cómo los datos se convierten en decisiones.',
+          sobre_2: 'Fuera del salón, trabajo con la comunidad estudiantil y produzco contenido audiovisual, así que me siento cómodo tanto frente a una terminal como detrás de una cámara.',
+          h_exp: 'Experiencia',
+          desde_ago: 'ago 2026 – presente',
+          exp1_t: 'Becario · Dirección de Asuntos Estudiantiles, ITAM',
+          exp1_d: 'Atención a alumnos y apoyo en la organización de eventos.',
+          exp2_t: 'Productor y editor · Podcast Plaza Roja, ITAM',
+          exp2_d: 'Preproducción, operación de cámaras y edición del podcast institucional.',
+          exp3_t: 'Premio de Investigación sobre Pensiones en México · AMAFORE e ITAM',
+          exp3_d: 'Participación en equipo con la investigación <em>“¿Cuánto costará la pensión que el SAR no garantice?”</em>; supervisé las primeras cuatro secciones.',
+          h_hab: 'Habilidades',
+          hab_git: 'Git y GitHub',
+          hab_pruebas: 'Pruebas de APIs',
+          hab_conc: 'Concurrencia',
+          hab_agentes: 'Agentes de código (Claude Code)',
+          h_cert: 'Cursos y certificaciones',
+          f_anth_nov: 'Anthropic · nov 2026',
+          f_anth_ago: 'Anthropic · ago 2026',
+          f_dc_oct: 'DataCamp · oct 2026',
+          f_dc_sep: 'DataCamp · sep 2026',
+          footer: 'Hecho con HTML, CSS y JavaScript, publicado con GitHub Pages · 2026',
+          v_coord: 'Expediente 01 · Señal recibida',
+          v_instr: 'Elige el idioma de la transmisión',
+          v_pie: 'Cada señal abre el CV en PDF en una pestaña nueva.',
+          v_fecha: '16 de julio de 1945 · Nuevo México · 5:29:45 a. m.',
+          v_saltar: 'Saltar ⏭',
+          v_sonido: 'Sonido'
+        },
+        en: {
+          titulo: 'José Roberto Uribe Clemente · Data Science',
+          descripcion: 'Personal website of José Roberto Uribe Clemente, Data Science student at ITAM.',
+          aria_idiomas: 'Page language',
+          aria_nav: 'Main links',
+          aria_cerrar: 'Close',
+          kicker: 'Data Science · ITAM',
+          lead: 'I study Data Science at ITAM. I like building things that work end to end: from collecting and cleaning data to serving it through an API or a container.',
+          h_sobre: 'About me',
+          sobre_1: 'I’m pursuing a Bachelor’s degree in Data Science at ITAM (expected graduation: spring 2029). Before that, I studied Business Engineering in parallel for three years, which gave me a practical view of how data turns into decisions.',
+          sobre_2: 'Outside the classroom, I work with the student community and produce audiovisual content, so I’m as comfortable at a terminal as I am behind a camera.',
+          h_exp: 'Experience',
+          desde_ago: 'Aug 2026 – present',
+          exp1_t: 'Intern · Office of Student Affairs, ITAM',
+          exp1_d: 'Student support and help organizing events.',
+          exp2_t: 'Producer and editor · Plaza Roja podcast, ITAM',
+          exp2_d: 'Pre-production, camera operation and editing of ITAM’s official podcast.',
+          exp3_t: 'Research Award on Pensions in Mexico · AMAFORE and ITAM',
+          exp3_d: 'Team entry with the research paper <em>“¿Cuánto costará la pensión que el SAR no garantice?”</em> (How much will the pension not guaranteed by the SAR cost?); I supervised the first four sections.',
+          h_hab: 'Skills',
+          hab_git: 'Git and GitHub',
+          hab_pruebas: 'API testing',
+          hab_conc: 'Concurrency',
+          hab_agentes: 'Coding agents (Claude Code)',
+          h_cert: 'Courses and certifications',
+          f_anth_nov: 'Anthropic · Nov 2026',
+          f_anth_ago: 'Anthropic · Aug 2026',
+          f_dc_oct: 'DataCamp · Oct 2026',
+          f_dc_sep: 'DataCamp · Sep 2026',
+          footer: 'Built with HTML, CSS and JavaScript, published with GitHub Pages · 2026',
+          v_coord: 'File 01 · Signal received',
+          v_instr: 'Choose the language of the transmission',
+          v_pie: 'Each signal opens the CV as a PDF in a new tab.',
+          v_fecha: 'July 16, 1945 · New Mexico · 5:29:45 a.m.',
+          v_saltar: 'Skip ⏭',
+          v_sonido: 'Sound'
+        },
+        fr: {
+          titulo: 'José Roberto Uribe Clemente · Science des données',
+          descripcion: 'Site personnel de José Roberto Uribe Clemente, étudiant en science des données à l’ITAM.',
+          aria_idiomas: 'Langue de la page',
+          aria_nav: 'Liens principaux',
+          aria_cerrar: 'Fermer',
+          kicker: 'Science des données · ITAM',
+          lead: 'J’étudie la science des données à l’ITAM. J’aime construire des projets qui fonctionnent de bout en bout : de la collecte et du nettoyage des données jusqu’à leur mise à disposition via une API ou un conteneur.',
+          h_sobre: 'À propos',
+          sobre_1: 'Je suis en licence de science des données à l’ITAM (diplôme prévu au printemps 2029). Auparavant, j’ai suivi en parallèle trois années d’ingénierie commerciale, ce qui m’a donné une vision pratique de la façon dont les données deviennent des décisions.',
+          sobre_2: 'En dehors des cours, je travaille avec la communauté étudiante et je produis du contenu audiovisuel : je suis donc aussi à l’aise devant un terminal que derrière une caméra.',
+          h_exp: 'Expérience',
+          desde_ago: 'août 2026 – aujourd’hui',
+          exp1_t: 'Stagiaire · Direction des affaires étudiantes, ITAM',
+          exp1_d: 'Accueil des étudiants et soutien à l’organisation d’événements.',
+          exp2_t: 'Producteur et monteur · Podcast Plaza Roja, ITAM',
+          exp2_d: 'Préproduction, prise de vue et montage du podcast officiel de l’ITAM.',
+          exp3_t: 'Prix de recherche sur les retraites au Mexique · AMAFORE et ITAM',
+          exp3_d: 'Participation en équipe avec la recherche <em>« ¿Cuánto costará la pensión que el SAR no garantice? »</em> (Combien coûtera la retraite que le SAR ne garantit pas ?) ; j’ai supervisé les quatre premières sections.',
+          h_hab: 'Compétences',
+          hab_git: 'Git et GitHub',
+          hab_pruebas: 'Tests d’API',
+          hab_conc: 'Programmation concurrente',
+          hab_agentes: 'Agents de code (Claude Code)',
+          h_cert: 'Cours et certifications',
+          f_anth_nov: 'Anthropic · nov. 2026',
+          f_anth_ago: 'Anthropic · août 2026',
+          f_dc_oct: 'DataCamp · oct. 2026',
+          f_dc_sep: 'DataCamp · sept. 2026',
+          footer: 'Réalisé en HTML, CSS et JavaScript, publié avec GitHub Pages · 2026',
+          v_coord: 'Dossier 01 · Signal reçu',
+          v_instr: 'Choisissez la langue de la transmission',
+          v_pie: 'Chaque signal ouvre le CV en PDF dans un nouvel onglet.',
+          v_fecha: '16 juillet 1945 · Nouveau-Mexique · 5 h 29 min 45 s',
+          v_saltar: 'Passer ⏭',
+          v_sonido: 'Son'
+        }
+      };
+
+      function aplicar(lang) {
+        if (!T[lang]) lang = 'es';
+        var t = T[lang];
+        document.documentElement.lang = lang;
+        document.title = t.titulo;
+        var meta = document.querySelector('meta[name="description"]');
+        if (meta) meta.setAttribute('content', t.descripcion);
+
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var k = el.getAttribute('data-i18n');
+          if (t[k] != null) el.innerHTML = t[k];
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+          var k = el.getAttribute('data-i18n-aria');
+          if (t[k] != null) el.setAttribute('aria-label', t[k]);
+        });
+        document.querySelectorAll('.idiomas button').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang ? 'true' : 'false');
+        });
+        try { localStorage.setItem('idioma', lang); } catch (e) {}
+      }
+
+      document.querySelectorAll('.idiomas button').forEach(function (b) {
+        b.addEventListener('click', function () { aplicar(b.getAttribute('data-lang')); });
+      });
+
+      // Idioma inicial: ?lang=en en la URL, si no el último elegido, si no español
+      var inicial = 'es';
+      var m = location.search.match(/[?&]lang=(es|en|fr)/);
+      if (m) inicial = m[1];
+      else { try { inicial = localStorage.getItem('idioma') || 'es'; } catch (e) {} }
+      if (inicial !== 'es') aplicar(inicial);
     })();
   </script>
 </body>
